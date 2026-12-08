@@ -43,6 +43,21 @@ Watermark Disabler here: https://github.com/pr701/universal-watermark-disabler
 Or, send me some cash and I'll pay Microsoft's fee to get the driver digitally
 signed.
 
+> [!WARNING]
+> **Only install releases from this repository.** Some forks are building
+> "no Test Mode" versions of these drivers by re-signing them with
+> code-signing certificates that were leaked or stolen from other companies,
+> backdated with a forged timestamp. Their installers also add their own
+> root certificate authority to your PC's trusted roots. A trusted root CA can
+> issue certificates your PC will accept for anything, including HTTPS
+> websites and signed software, so only the person holding its private key
+> decides what it is used for.
+>
+> Those builds are not mine, I haven't reviewed or tested them, and I don't
+> endorse that signing method. If you installed one, uninstall it, then open
+> `certlm.msc` and check **Trusted Root Certification Authorities** for a
+> root you don't recognize.
+
 If CoolStar's audio driver is installed, the installer takes over the audio
 DSP device from it; uninstalling (Settings > Apps) gives it back. The bus and
 codec drivers are CoolStar's open-source ones, built from source here; where
