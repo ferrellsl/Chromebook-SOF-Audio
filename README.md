@@ -44,16 +44,17 @@ Or, send me some cash and I'll pay Microsoft's fee to get the driver digitally
 signed.
 
 > [!WARNING]
-> **Only install releases from this repository.** Some forks are building
-> "no Test Mode" versions of these drivers by re-signing them with
+> **Only install releases from this repository.** The fork
+> [Remik1r3n/Chromebook-SOF-Audio](https://github.com/Remik1r3n/Chromebook-SOF-Audio)
+> is building "no Test Mode" versions of these drivers by re-signing them with
 > code-signing certificates that were leaked or stolen from other companies,
-> backdated with a forged timestamp. Their installers also add their own
+> backdated with a forged timestamp. Its installer also adds its own
 > root certificate authority to your PC's trusted roots. A trusted root CA can
 > issue certificates your PC will accept for anything, including HTTPS
 > websites and signed software, so only the person holding its private key
 > decides what it is used for.
 >
-> Those builds are not mine, I haven't reviewed or tested them, and I don't
+> Those builds are not mine, I haven't tested them, and I don't
 > endorse that signing method. If you installed one, uninstall it, then open
 > `certlm.msc` and check **Trusted Root Certification Authorities** for a
 > root you don't recognize.
