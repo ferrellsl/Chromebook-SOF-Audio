@@ -47,17 +47,19 @@ signed.
 > **Only install releases from this repository.** The fork
 > [Remik1r3n/Chromebook-SOF-Audio](https://github.com/Remik1r3n/Chromebook-SOF-Audio)
 > is building "no Test Mode" versions of these drivers by re-signing them with
-> code-signing certificates that were leaked or stolen from other companies,
-> backdated with a forged timestamp. Its installer also adds its own
-> root certificate authority to your PC's trusted roots. A trusted root CA can
+> code-signing certificates that were leaked or stolen from other companies
+> (its candidate list includes the NVIDIA certificate stolen in the 2022
+> Lapsus$ breach), backdated with a forged timestamp. Its installer also adds
+> its own root certificate authority, **"Lapis Apple Jun UWP CA"**, to your
+> PC's trusted roots. A trusted root CA can
 > issue certificates your PC will accept for anything, including HTTPS
 > websites and signed software, so only the person holding its private key
 > decides what it is used for.
 >
 > Those builds are not mine, I haven't tested them, and I don't
 > endorse that signing method. If you installed one, uninstall it, then open
-> `certlm.msc` and check **Trusted Root Certification Authorities** for a
-> root you don't recognize.
+> `certlm.msc` and check **Trusted Root Certification Authorities** for
+> "Lapis Apple Jun UWP CA" or any other root you don't recognize, and delete it.
 
 If CoolStar's audio driver is installed, the installer takes over the audio
 DSP device from it; uninstalling (Settings > Apps) gives it back. The bus and
