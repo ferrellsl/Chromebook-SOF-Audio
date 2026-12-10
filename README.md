@@ -22,6 +22,7 @@ amp, for example:
 | Dorp | HP Chromebook 14 G6 | tested (all features) |
 | Fleex | Dell Chromebook 3100 | works (all features), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/2) |
 | Garg | CTL NL71 | works (speakers and headphones), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/3) |
+| Phaser360 | Lenovo 500e Chromebook 2nd Gen | works (speakers and headphones), reported by a user |
 
 Other Gemini Lake Chromebooks (Celeron N4000/N4020/N4100/N4120, Pentium
 Silver N5000/N5030) with the same codec and amp should work too, but are
