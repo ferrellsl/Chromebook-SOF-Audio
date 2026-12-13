@@ -7,6 +7,9 @@ MrChromebox UEFI firmware, with the DA7219 headset codec and MAX98357A
 speaker amp (Google "Octopus" boards, e.g. Acer Chromebook 311 "Bobba",
 HP Chromebook 14 G6 "Dorp").
 
+Chromebooks with another audio codec, such as the RT5682, are not supported.
+The installer stops without changing anything if there is no DA7219.
+
 Speakers, headphones, the headset mic and the built-in mics work, with
 automatic switching when a headset is plugged in or out.
 

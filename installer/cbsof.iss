@@ -50,7 +50,8 @@ Type: files; Name: "{app}\install-progress.txt"
 var
   SetupResult: Integer;
 
-// Before anything is copied: Gemini Lake audio DSP present, Secure Boot off.
+// Before anything is copied: Gemini Lake audio DSP and DA7219 codec present,
+// Secure Boot off.
 function InitializeSetup(): Boolean;
 var
   Ps, Check: String;
@@ -60,12 +61,19 @@ begin
   Ps := ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe');
   Check := '-NoProfile -Command "if (-not (Get-PnpDevice -ErrorAction SilentlyContinue | ' +
            'Where-Object { $_.InstanceId -like ''PCI\VEN_8086&DEV_3198*'' })) { exit 2 }; ' +
+           'if (-not (Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | ' +
+           'Where-Object { $_.InstanceId -like ''ACPI\DLGS7219*'' })) { exit 5 }; ' +
            '$sb = $false; try { $sb = Confirm-SecureBootUEFI } catch {}; if ($sb) { exit 3 }; exit 0"';
   if Exec(Ps, Check, '', SW_HIDE, ewWaitUntilTerminated, Code) then
   begin
     if Code = 2 then
     begin
       MsgBox('This computer is not a supported Gemini Lake Chromebook: its audio DSP (Intel 8086:3198) was not found.' + #13#10#13#10 + 'Nothing was installed.', mbError, MB_OK);
+      Result := False;
+    end
+    else if Code = 5 then
+    begin
+      MsgBox('This Chromebook is not supported: it does not have the DA7219 audio codec these drivers are made for.' + #13#10#13#10 + 'Nothing was installed.', mbError, MB_OK);
       Result := False;
     end
     else if Code = 3 then
@@ -91,6 +99,7 @@ begin
       0: Msg := '';
       2: Msg := 'This computer is not a supported Gemini Lake Chromebook (no Intel audio DSP 8086:3198 was found). Nothing was changed. You can uninstall this program.';
       3: Msg := 'Secure Boot is on. Test-signed drivers cannot load while it is on. Turn Secure Boot off in the firmware setup, then run this installer again.';
+      5: Msg := 'This Chromebook is not supported (no DA7219 audio codec was found). Nothing was changed. You can uninstall this program.';
     else
       Msg := 'The driver installation did not finish (code ' + IntToStr(SetupResult) + '). See install-progress.txt in ' + ExpandConstant('{app}') + '.';
     end;

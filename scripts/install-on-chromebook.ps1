@@ -132,6 +132,16 @@ if (-not (Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.Instan
     exit 2
 }
 
+# Only for boards with the DA7219 headset codec. Other Gemini Lake Chromebooks
+# have the same DSP but another codec (such as the RT5682). Checked only before
+# installing, so -Uninstall and -Restore still work on those boards.
+if (-not $Uninstall -and -not $Restore -and -not $Finish -and
+    -not (Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like "ACPI\DLGS7219*" })) {
+    "This Chromebook is not supported: it does not have the DA7219 audio codec"
+    "(ACPI\DLGS7219) these drivers are made for. Nothing was changed."
+    exit 5
+}
+
 Get-ChildItem $here -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
 if (-not $Restore -and -not $Uninstall -and -not (Test-Path (Join-Path $here "cbsof\cbsof.inf"))) {
     "cbsof\cbsof.inf is missing from $here, so nothing was changed. Extract the whole zip again."
