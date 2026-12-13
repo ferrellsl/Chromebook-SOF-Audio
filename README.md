@@ -16,14 +16,16 @@ alongside these drivers.
 Google **Octopus** boards with the DA7219 headset codec and MAX98357A speaker
 amp, for example:
 
-| Board | Chromebook | Status |
-|---|---|---|
-| Bobba | Acer Chromebook 311 (C733) | tested (all features) |
-| Dorp | HP Chromebook 14 G6 | tested (all features) |
-| Fleex | Dell Chromebook 3100 | works (all features), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/2) |
-| Garg | CTL NL71 | works (all features), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/3) |
-| Phaser360 | Lenovo 500e Chromebook 2nd Gen | works (speakers and headphones), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/pull/7) |
-| Vorticon | HP Chromebook 11 G8 EE | **not supported** (RT5682 codec), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/8) |
+| Board | Chromebook | Speakers | Headphones | Microphones | Notes |
+|---|---|:---:|:---:|:---:|---|
+| Bobba | Acer Chromebook 311 (C733) | ✅ | ✅ | ✅ | tested by the author |
+| Dorp | HP Chromebook 14 G6 | ✅ | ✅ | ✅ | tested by the author |
+| Fleex | Dell Chromebook 3100 | ✅ | ✅ | ✅ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/2) |
+| Garg | CTL NL71 | ✅ | ✅ | ✅ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/3) |
+| Phaser360 | Lenovo 500e Chromebook 2nd Gen | ✅ | ✅ | ❔ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/pull/7) |
+| Vorticon | HP Chromebook 11 G8 EE | ✅ | ❌ | ❌ | **not supported**: RT5682 codec ([user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/8) on 0.6.4; newer installers stop on this board) |
+
+✅ works, ❌ doesn't work, ❔ not reported yet
 
 Other Gemini Lake Chromebooks (Celeron N4000/N4020/N4100/N4120, Pentium
 Silver N5000/N5030) with the same codec and amp should work too, but are
