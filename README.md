@@ -45,6 +45,10 @@ Watermark Disabler here: https://github.com/pr701/universal-watermark-disabler
 Or, send me some cash and I'll pay Microsoft's fee to get the driver digitally
 signed.
 
+**Roblox and some other games won't start in Test Mode**, because their
+anti-cheat blocks it. If you need those, use a Microsoft-signed driver such as
+CoolStar's instead.
+
 > [!WARNING]
 > **Only install releases from this repository's
 > [Releases](https://github.com/ferrellsl/Chromebook-SOF-Audio/releases) page.**
