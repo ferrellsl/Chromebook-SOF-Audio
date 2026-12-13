@@ -23,12 +23,16 @@ amp, for example:
 | Fleex | Dell Chromebook 3100 | works (all features), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/2) |
 | Garg | CTL NL71 | works (all features), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/3) |
 | Phaser360 | Lenovo 500e Chromebook 2nd Gen | works (speakers and headphones), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/pull/7) |
+| Vorticon | HP Chromebook 11 G8 EE | **not supported** (RT5682 codec), [reported by a user](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/8) |
 
 Other Gemini Lake Chromebooks (Celeron N4000/N4020/N4100/N4120, Pentium
 Silver N5000/N5030) with the same codec and amp should work too, but are
 untested. If yours works, please open an issue with the board name and model so it can be added here.
-The installer refuses to run on hardware without the Gemini Lake
-audio DSP (PCI `8086:3198`).
+
+Chromebooks with any other audio codec, such as the RT5682, are **not
+supported**, and support for them isn't planned. From version 0.6.5 on, the
+installer refuses to run on hardware without both the Gemini Lake audio DSP
+(PCI `8086:3198`) and the DA7219 codec (`ACPI\DLGS7219`).
 
 ## Install
 
