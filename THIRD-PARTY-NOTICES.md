@@ -4,7 +4,7 @@ This project bundles or derives from the following. Each keeps its own license.
 
 | Part | Where | License | File |
 |---|---|---|---|
-| sklhdaudbus (HDA bus driver), CoolStar | `drivers/sklhdaudbus`, unchanged | BSD-3-Clause | `drivers/sklhdaudbus/LICENSE.txt` |
+| sklhdaudbus (HDA bus driver), CoolStar | `drivers/sklhdaudbus`, with sleep/wake fixes | BSD-3-Clause | `drivers/sklhdaudbus/LICENSE.txt` |
 | da7219 (headset codec driver), CoolStar | `drivers/da7219`, unchanged | Apache-2.0 | `drivers/da7219/LICENSE.txt` |
 | max98357a (speaker amp driver), CoolStar | `drivers/max98357a`, unchanged | Apache-2.0 | `drivers/max98357a/LICENSE.txt` |
 | SimpleAudioSample (PortCls sample), Microsoft | `drivers/cbsof/cbsof/pc` (modified) | MS-PL | `drivers/cbsof/cbsof/pc/LICENSE-MS-PL.txt` |

@@ -185,6 +185,30 @@ static NTSTATUS LoadTopology(PCBSOF_CONTEXT ctx, PCWSTR path, const char* label)
 // ---------------------------------------------------------------------------
 // HDA helpers
 // ---------------------------------------------------------------------------
+static ULONG StreamIndex(PCBSOF_CONTEXT ctx, UINT8 tag, BOOLEAN playback)
+{
+    USHORT gcap = READ_REGISTER_USHORT((volatile USHORT*)(ctx->HdaBar + HDA_REG_GCAP));
+    ULONG iss = (gcap >> 8) & 0xF;
+    return playback ? iss + tag - 1 : (ULONG)tag - 1;
+}
+
+// System sleep resets the HDA controller, and with it the stream's buffer
+// address, length, format and tag. (A DSP idle power-down does not.)
+static NTSTATUS RestoreHostStream(PCBSOF_CONTEXT ctx, PSOF_PCM Pcm)
+{
+    ULONG idx = StreamIndex(ctx, Pcm->StreamTag, !Pcm->Capture);
+    if (READ_REGISTER_ULONG((volatile ULONG*)(ctx->HdaBar + HDA_SD_BASE + idx * HDA_SD_SIZE + HDA_SD_BDLPL)) != 0) {
+        return STATUS_SUCCESS;
+    }
+    // The buffer list itself is in memory and still valid.
+    PVOID bdlVa = NULL;
+    NTSTATUS status = ctx->Bus.PrepareDSP(ctx->Bus.Context, Pcm->Stream, Pcm->BufferBytes,
+                                          (int)(Pcm->BufferBytes / PAGE_SIZE), &bdlVa);
+    Pcm->ScanPos = 0;
+    CbLog(ctx, "PCM %u: host stream set up again after sleep: 0x%08X", Pcm->PcmId, status);
+    return status;
+}
+
 // Apollo/Gemini Lake: write SDxFMT with the stream coupled (PROCEN = 0),
 // then decouple again (SOF_INTEL_PROCEN_FMT_QUIRK in Linux hda-stream.c).
 static void ApplyProcenFormatQuirk(PCBSOF_CONTEXT ctx, UINT8 tag, BOOLEAN playback)
@@ -410,7 +434,7 @@ NTSTATUS SofPcmRun(PSOF_PCM Pcm)
     if (!PcmUsable(ctx, Pcm) || !ctx->DspRunning || !Pcm->ParamsSet) {
         return STATUS_DEVICE_NOT_READY;
     }
-    if (Pcm->DmaRunning) {
+    if (Pcm->DmaRunning && Pcm->BootId == ctx->BootId) {
         return STATUS_SUCCESS;
     }
     if (Pcm->BootId != ctx->BootId) {
@@ -418,7 +442,15 @@ NTSTATUS SofPcmRun(PSOF_PCM Pcm)
         // state is gone, so set the stream up again before starting it.
         CbLog(ctx, "PCM %u: DSP rebooted, re-sending PCM_PARAMS", Pcm->PcmId);
         Pcm->Started = FALSE;
-        NTSTATUS st = SendPcmParams(ctx, Pcm);
+        if (Pcm->DmaRunning) {
+            ctx->Bus.TriggerDSP(ctx->Bus.Context, Pcm->Stream, FALSE);
+            Pcm->DmaRunning = FALSE;
+        }
+        NTSTATUS st = RestoreHostStream(ctx, Pcm);
+        if (!NT_SUCCESS(st)) {
+            return st;
+        }
+        st = SendPcmParams(ctx, Pcm);
         if (!NT_SUCCESS(st)) {
             return st;
         }

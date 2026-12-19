@@ -18,16 +18,10 @@ NTSTATUS HDA_WaitForTransfer(
 
 	SklHdAudBusPrint(DEBUG_LEVEL_VERBOSE, DBG_IOCTL, "%s wait status: 0x%x!\n", __func__, status);
 
-	ULONG TransferredCount = 0;
-	for (ULONG i = 0; i < Count; i++) {
-		if (CodecTransfer[i].Input.IsValid) {
-			TransferredCount++;
-		}
-	}
+	//cbsof: also takes unanswered commands out of the queue, under the lock
+	ULONG TransferredCount = HDAFinishTransfers(fdoCtx, codecAddr, Count, CodecTransfer);
 
 	if (TransferredCount < Count) {
-		InterlockedAdd(&fdoCtx->rirb.cmds[codecAddr], TransferredCount - Count);
-
 		SklHdAudBusPrint(DEBUG_LEVEL_VERBOSE, DBG_IOCTL, "%s timeout (Count: %d, transferred %d)!\n", __func__, Count, TransferredCount);
 		status = STATUS_IO_TIMEOUT;
 		goto out;

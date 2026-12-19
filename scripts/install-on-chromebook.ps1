@@ -43,6 +43,12 @@ function Show-Log {
     }
     Get-PnpDevice | Where-Object { $_.InstanceId -like "CSAUDIO\ADSP*" } | Format-Table Status, FriendlyName, InstanceId -AutoSize
 
+    # The bus driver in use: ours or CoolStar's signed copy
+    Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue |
+        Where-Object { $_.DeviceID -like "PCI\VEN_8086&DEV_3198*" } | ForEach-Object {
+            "bus driver: $($_.DeviceName) $($_.DriverVersion) $($_.InfName), signed by $($_.Signer)"
+        }
+
     # Which cbsof.sys the service actually loads
     $svc = Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\cbsof" -ErrorAction SilentlyContinue
     if ($svc) {

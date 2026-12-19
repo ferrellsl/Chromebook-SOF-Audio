@@ -162,6 +162,7 @@ typedef struct _FDO_CONTEXT
 
     HDAC_RB corb;
     HDAC_RB rirb;
+    KSPIN_LOCK xferLock; //cbsof: guards rirb.cmds and rirb.xfer (take before the interrupt lock)
     BOOL processRirb;
 
     UINT8 *rb; //CORB and RIRB buffers

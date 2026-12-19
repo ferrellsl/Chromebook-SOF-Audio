@@ -130,7 +130,6 @@ void HDAInitRirb(PFDO_CONTEXT fdoCtx) {
 	//Setup RIRB address
 	fdoCtx->rirb.buf = (UINT32*)(fdoCtx->rb + 0x800);
 	fdoCtx->rirb.addr = MmGetPhysicalAddress(fdoCtx->rirb.buf);
-	RtlZeroMemory(fdoCtx->rirb.cmds, sizeof(fdoCtx->rirb.cmds));
 	hda_write32(fdoCtx, RIRBLBASE, fdoCtx->rirb.addr.LowPart);
 	hda_write32(fdoCtx, RIRBUBASE, fdoCtx->rirb.addr.HighPart);
 
@@ -204,7 +203,54 @@ static UINT16 HDACommandAddr(UINT32 cmd) {
 	return (cmd >> 28) & 0xF;
 }
 
-NTSTATUS SendHDACmds(PFDO_CONTEXT fdoCtx, ULONG count, PHDAUDIO_CODEC_TRANSFER CodecTransfer) {
+//cbsof: forget every outstanding command and release whoever waits for one
+//(they see a transfer without a valid response, i.e. a timeout).
+void HDAAbortTransfers(PFDO_CONTEXT fdoCtx) {
+	KIRQL irql;
+	KeAcquireSpinLock(&fdoCtx->xferLock, &irql);
+	for (UINT32 addr = 0; addr < HDA_MAX_CODECS; addr++) {
+		LONG pending = InterlockedExchange(&fdoCtx->rirb.cmds[addr], 0);
+		RtlZeroMemory(&fdoCtx->rirb.xfer[addr], sizeof(fdoCtx->rirb.xfer[addr]));
+		if (pending) {
+			KeSetEvent(&fdoCtx->rirb.xferEvent[addr], IO_NO_INCREMENT, FALSE);
+		}
+	}
+	KeReleaseSpinLock(&fdoCtx->xferLock, irql);
+}
+
+//cbsof: take the commands of one transfer out of the queue, so that a late
+//response is never written to a buffer its owner has already given up.
+//Returns how many of them were answered.
+ULONG HDAFinishTransfers(PFDO_CONTEXT fdoCtx, UINT16 addr, ULONG count, PHDAUDIO_CODEC_TRANSFER CodecTransfer) {
+	KIRQL irql;
+	ULONG answered = 0;
+	KeAcquireSpinLock(&fdoCtx->xferLock, &irql);
+
+	PHDAC_CODEC_XFER codecXfer = &fdoCtx->rirb.xfer[addr];
+	LONG queued = fdoCtx->rirb.cmds[addr];
+	LONG kept = 0;
+	for (LONG i = 0; i < queued; i++) {
+		PHDAUDIO_CODEC_TRANSFER transfer = codecXfer->xfer[i];
+		if (transfer >= CodecTransfer && transfer < CodecTransfer + count) {
+			continue;
+		}
+		codecXfer->xfer[kept++] = transfer;
+	}
+	for (LONG i = kept; i < queued; i++) {
+		codecXfer->xfer[i] = NULL;
+	}
+	InterlockedExchange(&fdoCtx->rirb.cmds[addr], kept);
+
+	for (ULONG i = 0; i < count; i++) {
+		if (CodecTransfer[i].Input.IsValid) {
+			answered++;
+		}
+	}
+	KeReleaseSpinLock(&fdoCtx->xferLock, irql);
+	return answered;
+}
+
+static NTSTATUS SendHDACmdsLocked(PFDO_CONTEXT fdoCtx, ULONG count, PHDAUDIO_CODEC_TRANSFER CodecTransfer) {
 	WdfInterruptAcquireLock(fdoCtx->Interrupt);
 	for (ULONG i = 0; i < count; i++) {
 		PHDAUDIO_CODEC_TRANSFER transfer = &CodecTransfer[i];
@@ -234,6 +280,11 @@ NTSTATUS SendHDACmds(PFDO_CONTEXT fdoCtx, ULONG count, PHDAUDIO_CODEC_TRANSFER C
 			return STATUS_RETRY;
 		}
 
+		if (fdoCtx->rirb.cmds[addr] >= HDA_MAX_CORB_ENTRIES) {
+			WdfInterruptReleaseLock(fdoCtx->Interrupt);
+			return STATUS_RETRY;
+		}
+
 		LONG oldVal = InterlockedIncrement(&fdoCtx->rirb.cmds[addr]);
 		fdoCtx->rirb.xfer[addr].xfer[oldVal - 1] = transfer;
 
@@ -244,6 +295,19 @@ NTSTATUS SendHDACmds(PFDO_CONTEXT fdoCtx, ULONG count, PHDAUDIO_CODEC_TRANSFER C
 
 	WdfInterruptReleaseLock(fdoCtx->Interrupt);
 	return STATUS_SUCCESS;
+}
+
+NTSTATUS SendHDACmds(PFDO_CONTEXT fdoCtx, ULONG count, PHDAUDIO_CODEC_TRANSFER CodecTransfer) {
+	KIRQL irql;
+	KeAcquireSpinLock(&fdoCtx->xferLock, &irql);
+	NTSTATUS status = SendHDACmdsLocked(fdoCtx, count, CodecTransfer);
+	KeReleaseSpinLock(&fdoCtx->xferLock, irql);
+
+	if (!NT_SUCCESS(status) && count) {
+		//cbsof: the caller won't wait, so drop the commands sent before the failure
+		HDAFinishTransfers(fdoCtx, HDACommandAddr(CodecTransfer[0].Output.Command), count, CodecTransfer);
+	}
+	return status;
 }
 
 NTSTATUS RunSingleHDACmd(PFDO_CONTEXT fdoCtx, ULONG val, ULONG* res) {
@@ -317,32 +381,37 @@ static void HDAFlushRIRB(PFDO_CONTEXT fdoCtx) {
 				callback.Routine(response, callback.Context);
 			}
 		}
-		else if (InterlockedAdd(&fdoCtx->rirb.cmds[addr], 0)) {
-			PHDAC_CODEC_XFER codecXfer = &fdoCtx->rirb.xfer[addr];
-			if (codecXfer->xfer[0]) {
-				codecXfer->xfer[0]->Input.SDataIn = addr;
-				codecXfer->xfer[0]->Input.Response = rirb.response;
-				codecXfer->xfer[0]->Input.IsValid = 1;
+		else {
+			//cbsof: the queue and the transfers in it belong to whoever holds the lock
+			KeAcquireSpinLockAtDpcLevel(&fdoCtx->xferLock);
+			if (fdoCtx->rirb.cmds[addr] > 0) {
+				PHDAC_CODEC_XFER codecXfer = &fdoCtx->rirb.xfer[addr];
+				if (codecXfer->xfer[0]) {
+					codecXfer->xfer[0]->Input.SDataIn = addr;
+					codecXfer->xfer[0]->Input.Response = rirb.response;
+					codecXfer->xfer[0]->Input.IsValid = 1;
 
-				SklHdAudBusPrint(DEBUG_LEVEL_ERROR, DBG_IOCTL,
-					"Got response on 0x%x for 0x%x: 0x%x\n", addr, codecXfer->xfer[0]->Output.Command, rirb.response);
+					SklHdAudBusPrint(DEBUG_LEVEL_ERROR, DBG_IOCTL,
+						"Got response on 0x%x for 0x%x: 0x%x\n", addr, codecXfer->xfer[0]->Output.Command, rirb.response);
+				}
+				else {
+					SklHdAudBusPrint(DEBUG_LEVEL_ERROR, DBG_IOCTL,
+						"Got response 0x%x but no xfer!\n", rirb.response);
+				}
+
+				RtlMoveMemory(&codecXfer->xfer[0], &codecXfer->xfer[1], sizeof(PHDAUDIO_CODEC_TRANSFER) * (HDA_MAX_CORB_ENTRIES - 1));
+				codecXfer->xfer[HDA_MAX_CORB_ENTRIES - 1] = NULL;
+				if (!InterlockedDecrement(&fdoCtx->rirb.cmds[addr])) {
+					SklHdAudBusPrint(DEBUG_LEVEL_VERBOSE, DBG_IOCTL, "Empty queue for 0x%x\n", addr);
+					KeSetEvent(&fdoCtx->rirb.xferEvent[addr], IO_NO_INCREMENT, FALSE);
+				}
 			}
 			else {
 				SklHdAudBusPrint(DEBUG_LEVEL_ERROR, DBG_IOCTL,
-					"Got response 0x%x but no xfer!\n", rirb.response);
+					"Unexpected unsolicited response from address %d %x\n", addr,
+					rirb.response);
 			}
-			
-			RtlMoveMemory(&codecXfer->xfer[0], &codecXfer->xfer[1], sizeof(PHDAUDIO_CODEC_TRANSFER) * (HDA_MAX_CORB_ENTRIES - 1));
-			codecXfer->xfer[HDA_MAX_CORB_ENTRIES - 1] = NULL;
-			if (!InterlockedDecrement(&fdoCtx->rirb.cmds[addr])) {
-				SklHdAudBusPrint(DEBUG_LEVEL_VERBOSE, DBG_IOCTL, "Empty queue for 0x%x\n", addr);
-				KeSetEvent(&fdoCtx->rirb.xferEvent[addr], IO_NO_INCREMENT, FALSE);
-			}
-		}
-		else {
-			SklHdAudBusPrint(DEBUG_LEVEL_ERROR, DBG_IOCTL,
-				"Unexpected unsolicited response from address %d %x\n", addr,
-				rirb.response);
+			KeReleaseSpinLockFromDpcLevel(&fdoCtx->xferLock);
 		}
 	}
 }

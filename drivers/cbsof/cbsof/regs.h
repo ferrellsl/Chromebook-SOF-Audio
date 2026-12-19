@@ -86,6 +86,7 @@
 #define HDA_SD_BASE             0x80
 #define HDA_SD_SIZE             0x20
 #define HDA_SD_FORMAT           0x12
+#define HDA_SD_BDLPL            0x18
 #define PPCTL_PROCEN(idx)       (1u << (idx))
 
 // HDA BDL entry

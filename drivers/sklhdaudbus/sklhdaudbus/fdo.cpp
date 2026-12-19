@@ -154,6 +154,13 @@ Fdo_Initialize(
 
     device = FdoCtx->WdfDevice;
 
+    //cbsof: initialized once. Threads can still be waiting on these events when
+    //the device sleeps, so they must never be zeroed or initialized again.
+    KeInitializeSpinLock(&FdoCtx->xferLock);
+    for (UINT8 addr = 0; addr < HDA_MAX_CODECS; addr++) {
+        KeInitializeEvent(&FdoCtx->rirb.xferEvent[addr], NotificationEvent, FALSE);
+    }
+
     SklHdAudBusPrint(DEBUG_LEVEL_INFO, DBG_INIT,
         "%s\n", __func__);
 
@@ -588,7 +595,12 @@ Fdo_EvtDeviceD0Entry(
 
     //Reset CORB / RIRB
     RtlZeroMemory(&fdoCtx->corb, sizeof(fdoCtx->corb));
-    RtlZeroMemory(&fdoCtx->rirb, sizeof(fdoCtx->rirb));
+    HDAAbortTransfers(fdoCtx); //cbsof: was RtlZeroMemory of the whole rirb, events included
+    for (UINT8 addr = 0; addr < HDA_MAX_CODECS; addr++) {
+        KeClearEvent(&fdoCtx->rirb.xferEvent[addr]);
+    }
+    fdoCtx->rirb.rp = 0;
+    fdoCtx->rirb.wp = 0;
     fdoCtx->processRirb = FALSE;
 
     status = StartHDAController(fdoCtx);
@@ -629,7 +641,6 @@ Fdo_EvtDeviceD0EntryPostInterrupts(
 
 #if ENABLE_HDA
     for (UINT8 addr = 0; addr < HDA_MAX_CODECS; addr++) {
-        KeInitializeEvent(&fdoCtx->rirb.xferEvent[addr], NotificationEvent, FALSE);
         if (((fdoCtx->codecMask >> addr) & 0x1) == 0)
             continue;
 
@@ -668,6 +679,9 @@ Fdo_EvtDeviceD0Exit(
     fdoCtx = Fdo_GetContext(Device);
 
     status = StopHDAController(fdoCtx);
+
+    //cbsof: no answers come any more, so don't leave a thread waiting across the sleep
+    HDAAbortTransfers(fdoCtx);
 
     SklHdAudBusPrint(DEBUG_LEVEL_INFO, DBG_INIT,
         "%s\n", __func__);

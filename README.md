@@ -103,7 +103,7 @@ detection comes from the DA7219 driver's HID reports. Details are in
 |---|---|
 | `drivers/cbsof` | the SOF DSP driver (this project) |
 | `drivers/cbsof/firmware` | Intel SOF firmware + topology, and the pipeline files generated from it |
-| `drivers/sklhdaudbus`, `drivers/da7219`, `drivers/max98357a` | CoolStar's open-source bus and codec drivers, unchanged |
+| `drivers/sklhdaudbus`, `drivers/da7219`, `drivers/max98357a` | CoolStar's open-source bus and codec drivers (the bus driver with sleep/wake fixes, the others unchanged) |
 | `tools` | `tplg2ipc.py`: turns the SOF topology into the IPC messages the driver sends |
 | `installer`, `scripts` | installer, install script, packaging |
 
