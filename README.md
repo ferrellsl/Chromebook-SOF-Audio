@@ -21,12 +21,15 @@ amp, for example:
 | Bobba | Acer Chromebook 311 (C733) | ✅ | ✅ | ✅ | tested by the author |
 | Bobba360 | Acer Spin 511 (R752TN) | ✅ | ✅ | ✅ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/10#issuecomment-7921511783) |
 | Dorp | HP Chromebook 14 G6 | ✅ | ✅ | ✅ | tested by the author |
-| Fleex | Dell Chromebook 3100 | ✅ | ✅ | ✅ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/2) |
+| Fleex | Dell Chromebook 3100 | ✅ | ✅ | ✅ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/2); sleep/wake fixed in 0.6.6 ([user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/9)) |
 | Garg | CTL NL71 | ✅ | ✅ | ✅ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/3) |
 | Phaser360 | Lenovo 500e Chromebook 2nd Gen | ✅ | ✅ | ❔ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/pull/7) |
 | Vorticon | HP Chromebook 11 G8 EE | ✅ | ❌ | ❌ | **not supported**: RT5682 codec ([user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/8) on 0.6.4; newer installers stop on this board) |
 
 ✅ works, ❌ doesn't work, ❔ not reported yet
+
+The drivers need **Windows 10 version 2004 (build 19041) or later**, or Windows 11.
+Older builds such as 1809 can't load the audio driver ([#10](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/10)).
 
 Other Gemini Lake Chromebooks (Celeron N4000/N4020/N4100/N4120, Pentium
 Silver N5000/N5030) with the same codec and amp should work too, but are
