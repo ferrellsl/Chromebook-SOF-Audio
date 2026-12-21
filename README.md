@@ -19,6 +19,7 @@ amp, for example:
 | Board | Chromebook | Speakers | Headphones | Microphones | Notes |
 |---|---|:---:|:---:|:---:|---|
 | Bobba | Acer Chromebook 311 (C733) | ✅ | ✅ | ✅ | tested by the author |
+| Bobba360 | Acer Spin 511 (R752TN) | ✅ | ✅ | ✅ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/10#issuecomment-7921511783) |
 | Dorp | HP Chromebook 14 G6 | ✅ | ✅ | ✅ | tested by the author |
 | Fleex | Dell Chromebook 3100 | ✅ | ✅ | ✅ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/2) |
 | Garg | CTL NL71 | ✅ | ✅ | ✅ | [user report](https://github.com/ferrellsl/Chromebook-SOF-Audio/issues/3) |
