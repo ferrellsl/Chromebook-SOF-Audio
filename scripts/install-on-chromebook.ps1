@@ -22,6 +22,20 @@ $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
 $hwid = "CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_3198"
 
+# Some Windows installs have no TrustedPublisher store key, and then
+# Import-Certificate fails with "Access denied" even for an administrator (#12).
+# Only create a missing key: New-Item -Force on an existing one would empty it.
+function Confirm-CertStoreKey($key) {
+    if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+}
+
+function Add-TestCertificate($cer) {
+    foreach ($store in "Root", "TrustedPublisher") {
+        Confirm-CertStoreKey "HKLM:\SOFTWARE\Microsoft\SystemCertificates\$store"
+        Import-Certificate -FilePath $cer -CertStoreLocation "Cert:\LocalMachine\$store" | Out-Null
+    }
+}
+
 function Show-Log {
     $keys = Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Enum\CSAUDIO" -ErrorAction SilentlyContinue |
             Where-Object { $_.PSChildName -like "ADSP*" } | Get-ChildItem
@@ -184,8 +198,7 @@ if ($Setup) {
         $deferSwap = $true
     }
     $cer = Join-Path $here "cbsof-test.cer"
-    Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-    Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+    Add-TestCertificate $cer
     Step "test certificate trusted"
     # The bus and codec drivers (Coolstar's open-source drivers, built from
     # source). Where Coolstar's own signed copies are installed, Windows keeps those.
@@ -218,8 +231,7 @@ if ($Setup) {
         exit 3
     }
     $cer = Join-Path $here "cbsof-test.cer"
-    Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-    Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+    Add-TestCertificate $cer
 }
 
 $dsp = Get-DspDevice
